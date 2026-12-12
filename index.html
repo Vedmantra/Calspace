@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="gradKcal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff5f1f"/>
+        <stop offset="100%" stop-color="#ffb02e"/>
+      </linearGradient>
+      <linearGradient id="gradProtein" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#12b76a"/>
+        <stop offset="100%" stop-color="#4ade80"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <main class="app">
+    <section class="rings">
+      <div class="card ring-card">
+        <svg class="ring" viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="52"/>
+          <circle class="progress" id="kcalRing" cx="60" cy="60" r="52" stroke="url(#gradKcal)"/>
+        </svg>
+        <div class="ring-center">
+          <svg class="ring-icon kcal" viewBox="0 0 24 24"><path d="M12 2c.5 3.5-1.6 5.2-3.3 7.1C7 11 6 12.7 6 15a6 6 0 0 0 12 0c0-2.4-1-4.4-2.3-6 .1 1.6-.5 2.8-1.7 3.4.4-3.8-.6-7.6-2-10.4Z" fill="currentColor"/></svg>
+          <div class="big" id="kcal">0</div>
+          <label class="sub">/ <input id="kcalGoal" type="number" min="0"> kcal</label>
+        </div>
+      </div>
+
+      <div class="card ring-card">
+        <svg class="ring" viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="52"/>
+          <circle class="progress" id="proteinRing" cx="60" cy="60" r="52" stroke="url(#gradProtein)"/>
+        </svg>
+        <div class="ring-center">
+          <svg class="ring-icon protein" viewBox="0 0 24 24"><path d="M20 4C11 4 5 8 5 14c0 3 2 6 6 6 6 0 9-6 9-16Z" fill="currentColor"/><path d="M4 21c3-5 6-8 10-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <div class="big"><span id="protein">0</span><small>g</small></div>
+          <label class="sub">/ <input id="proteinGoal" type="number" min="0">g</label>
+        </div>
+      </div>
+    </section>
+
+    <section id="meals" class="meals"></section>
+  </main>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <div id="sheetIcon" class="meal-icon"></div>
+        <h2 id="sheetTitle"></h2>
+        <button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" placeholder="Search food…" autocomplete="off">
+      </div>
+
+      <div class="sec-tabs" id="secTabs"></div>
+
+      <ul id="foodList"></ul>
+
+      <div class="sheet-foot">
+        <div class="preview" id="preview"></div>
+        <button type="button" class="add-btn" id="addBtn" disabled>
+          <span class="ab-main">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span id="addLabel">Add</span>
+          </span>
+          <span class="ab-done">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            Added!
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <p class="error" id="error"></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

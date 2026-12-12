@@ -1,0 +1,302 @@
+[
+    {
+        "section": "Protein",
+        "icon": "egg",
+        "items": [
+            {
+                "name": "Boiled Egg",
+                "unit": "1",
+                "calories": 75,
+                "protein": 6
+            },
+            {
+                "name": "Half Fry",
+                "unit": "1",
+                "calories": 95,
+                "protein": 6
+            },
+            {
+                "name": "Omelette",
+                "unit": "1",
+                "calories": 110,
+                "protein": 6
+            },
+            {
+                "name": "Bhurji",
+                "unit": "1",
+                "calories": 130,
+                "protein": 6
+            },
+            {
+                "name": "Milk",
+                "unit": "1 glass",
+                "calories": 190,
+                "protein": 8
+            },
+            {
+                "name": "Soya Chunks",
+                "unit": "50g",
+                "calories": 175,
+                "protein": 26
+            },
+            {
+                "name": "Chicken",
+                "unit": "100g",
+                "calories": 250,
+                "protein": 25
+            },
+            {
+                "name": "Paneer",
+                "unit": "100g",
+                "calories": 290,
+                "protein": 18
+            },
+            {
+                "name": "Besan Chapati",
+                "unit": "1",
+                "calories": 150,
+                "protein": 10
+            },
+            {
+                "name": "White Bread",
+                "unit": "1",
+                "calories": 100,
+                "protein": 2
+            },
+            {
+                "name": "Brown Bread",
+                "unit": "1",
+                "calories": 110,
+                "protein": 3
+            }
+        ]
+    },
+    {
+        "section": "Meal",
+        "icon": "thali",
+        "items": [
+            {
+                "name": "Chapati",
+                "unit": "1",
+                "calories": 120,
+                "protein": 3
+            },
+            {
+                "name": "Bhakri",
+                "unit": "1",
+                "calories": 180,
+                "protein": 4.5
+            },
+            {
+                "name": "Leafy Vegetable",
+                "unit": "1 bowl",
+                "calories": 70,
+                "protein": 3
+            },
+            {
+                "name": "Beans Vegetable",
+                "unit": "1 bowl",
+                "calories": 150,
+                "protein": 5
+            },
+            {
+                "name": "Normal Vegetable",
+                "unit": "1 bowl",
+                "calories": 140,
+                "protein": 3
+            },
+            {
+                "name": "Potato Vegetable",
+                "unit": "1 bowl",
+                "calories": 180,
+                "protein": 3
+            },
+            {
+                "name": "Rice",
+                "unit": "1 bowl",
+                "calories": 220,
+                "protein": 3
+            },
+            {
+                "name": "Amti",
+                "unit": "1 bowl",
+                "calories": 100,
+                "protein": 3
+            },
+            {
+                "name": "Dahi",
+                "unit": "100ml",
+                "calories": 60,
+                "protein": 3
+            }
+        ]
+    },
+    {
+        "section": "Fruits",
+        "icon": "apple",
+        "items": [
+            {
+                "name": "Apple",
+                "unit": "1",
+                "calories": 95,
+                "protein": 0.5
+            },
+            {
+                "name": "Banana",
+                "unit": "1",
+                "calories": 105,
+                "protein": 1.2
+            },
+            {
+                "name": "Chikoo",
+                "unit": "1",
+                "calories": 80,
+                "protein": 0.7
+            },
+            {
+                "name": "Coconut Water",
+                "unit": "1",
+                "calories": 60,
+                "protein": 2
+            },
+            {
+                "name": "Grapes",
+                "unit": "1 bowl",
+                "calories": 110,
+                "protein": 1.1
+            },
+            {
+                "name": "Guava",
+                "unit": "1",
+                "calories": 80,
+                "protein": 2.5
+            },
+            {
+                "name": "Mango",
+                "unit": "1",
+                "calories": 160,
+                "protein": 1.5
+            },
+            {
+                "name": "Mosambi",
+                "unit": "1",
+                "calories": 50,
+                "protein": 0.7
+            },
+            {
+                "name": "Papaya",
+                "unit": "1/4",
+                "calories": 60,
+                "protein": 0.8
+            },
+            {
+                "name": "Pineapple",
+                "unit": "1/4",
+                "calories": 85,
+                "protein": 0.7
+            },
+            {
+                "name": "Pomegranate",
+                "unit": "1",
+                "calories": 120,
+                "protein": 2.5
+            },
+            {
+                "name": "Santra",
+                "unit": "1",
+                "calories": 60,
+                "protein": 1
+            },
+            {
+                "name": "Watermelon",
+                "unit": "1/4",
+                "calories": 225,
+                "protein": 5
+            },
+            {
+                "name": "Fruit Juice",
+                "unit": "1 glass",
+                "calories": 160,
+                "protein": 1
+            }
+        ]
+    },
+    {
+        "section": "Tea",
+        "icon": "cup",
+        "items": [
+            {
+                "name": "Tea",
+                "unit": "1 cup",
+                "calories": 70,
+                "protein": 1
+            },
+            {
+                "name": "Tea & Biscuit",
+                "unit": "1 cup",
+                "calories": 280,
+                "protein": 1
+            }
+        ]
+    },
+    {
+        "section": "Breakfast",
+        "icon": "bowl",
+        "items": [
+            {
+                "name": "Pohe",
+                "unit": "1 plate",
+                "calories": 270,
+                "protein": 4
+            },
+            {
+                "name": "Upma",
+                "unit": "1 plate",
+                "calories": 250,
+                "protein": 5
+            },
+            {
+                "name": "Khichdi",
+                "unit": "1 plate",
+                "calories": 310,
+                "protein": 6
+            },
+            {
+                "name": "Shira",
+                "unit": "1 plate",
+                "calories": 250,
+                "protein": 3
+            },
+            {
+                "name": "Shevaya",
+                "unit": "1 plate",
+                "calories": 300,
+                "protein": 4
+            },
+            {
+                "name": "Idli",
+                "unit": "1",
+                "calories": 60,
+                "protein": 2
+            },
+            {
+                "name": "Dosa",
+                "unit": "1",
+                "calories": 150,
+                "protein": 3
+            },
+            {
+                "name": "Uttappa",
+                "unit": "1",
+                "calories": 180,
+                "protein": 4
+            },
+            {
+                "name": "Tak",
+                "unit": "1 glass",
+                "calories": 55,
+                "protein": 1
+            }
+        ]
+    }
+]
