@@ -2,47 +2,27 @@
   {
     "name": "Chapati Bhaji",
     "items": [
-      { "food": "Chapati", "qty": 2 },
-      { "food": "Normal Vegetable", "qty": 1 }
+      {
+        "food": "Chapati",
+        "qty": 2
+      },
+      {
+        "food": "Normal Vegetable",
+        "qty": 1
+      }
     ]
   },
   {
     "name": "Dal Rice",
     "items": [
-      { "food": "Rice", "qty": 1 },
-      { "food": "Amti", "qty": 1 }
-    ]
-  },
-  {
-    "name": "Full Thali",
-    "items": [
-      { "food": "Chapati", "qty": 2 },
-      { "food": "Normal Vegetable", "qty": 1 },
-      { "food": "Rice", "qty": 1 },
-      { "food": "Amti", "qty": 1 },
-      { "food": "Dahi", "qty": 1 }
-    ]
-  },
-  {
-    "name": "Bhakri Bhaji",
-    "items": [
-      { "food": "Bhakri", "qty": 2 },
-      { "food": "Leafy Vegetable", "qty": 1 }
-    ]
-  },
-  {
-    "name": "Egg Breakfast",
-    "items": [
-      { "food": "Boiled Egg", "qty": 2 },
-      { "food": "Brown Bread", "qty": 2 },
-      { "food": "Milk", "qty": 1 }
-    ]
-  },
-  {
-    "name": "Pohe & Tea",
-    "items": [
-      { "food": "Pohe", "qty": 1 },
-      { "food": "Tea", "qty": 1 }
+      {
+        "food": "Rice",
+        "qty": 1
+      },
+      {
+        "food": "Amti",
+        "qty": 1
+      }
     ]
   }
 ]

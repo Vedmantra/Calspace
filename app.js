@@ -174,7 +174,8 @@ function openSheet(mealId) {
   $('foodList').scrollTop = 0;
   $('secTabs').scrollLeft = 0;
   spySections();
-  $('search').focus({ preventScroll: true });
+  // On touch devices, focusing would pop the keyboard over the list.
+  if (!matchMedia('(pointer: coarse)').matches) $('search').focus({ preventScroll: true });
 }
 
 function closeSheet() {
@@ -182,15 +183,14 @@ function closeSheet() {
   document.body.classList.remove('locked');
 }
 
-const numsHTML = (kcal, protein) =>
-  `<span class="n-kcal"><b>${Math.round(kcal)}</b> kcal</span><span class="n-pro">${fmt(protein)}g protein</span>`;
+const numsHTML = (kcal, protein) => `${Math.round(kcal)} kcal · ${fmt(protein)}g`;
 
 function numsFor(f) {
   const q = picked.get(f) ?? 1;
   return numsHTML(f.calories * q, f.protein * q);
 }
 
-const unitLabel = (u) => (u === '1' ? '1 piece' : u);
+
 
 function rowHTML(f, i) {
   const q = picked.get(f);
@@ -202,9 +202,9 @@ function rowHTML(f, i) {
          <button type="button" data-act="inc" aria-label="More">${PLUS}</button>
        </div>`;
   return `<li class="opt ${q !== undefined ? 'sel' : ''} ${i === list.hi ? 'hi' : ''}" data-i="${i}">
-    <span class="o-main"><span class="o-name">${esc(f.name)}</span><span class="o-sub">${esc(unitLabel(f.unit))}</span></span>
-    ${control}
+    <span class="o-name">${esc(f.name)}<span class="o-unit">${esc(f.unit)}</span></span>
     <span class="o-nums">${numsFor(f)}</span>
+    ${control}
   </li>`;
 }
 
@@ -314,7 +314,7 @@ function setPicked(food, qty) {
   const li = rowFor(food);
   if (li && wasPicked && qty !== null) {
     li.querySelector('.ms-val').textContent = fmt(qty);
-    li.querySelector('.o-nums').innerHTML = numsFor(food);
+    li.querySelector('.o-nums').textContent = numsFor(food);
   } else {
     refreshRow(food);
   }
@@ -385,7 +385,7 @@ function renderCombos() {
     const desc = items.map(({ food, qty }) => `${fmt(qty)} ${food.name}`).join(' · ');
     const on = comboActive(c);
     return `<li class="opt combo-row ${on ? 'sel' : ''}" data-combo="${i}">
-      <span class="o-main"><span class="o-name">${esc(c.name)}</span><span class="o-sub">${esc(desc)}</span></span>
+      <span class="o-name combo-name">${esc(c.name)}<span class="c-desc">${esc(desc)}</span></span>
       <span class="o-nums">${numsHTML(kcal, protein)}</span>
     </li>`;
   }).join('');
