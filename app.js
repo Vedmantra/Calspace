@@ -1,6 +1,11 @@
-const db = SUPABASE_URL.includes('YOUR-PROJECT') ? null : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
 const $ = (id) => document.getElementById(id);
-const today = new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n * 10) / 10;
 const amount = (qty, unit) => (!unit || unit === '1' ? `×${fmt(qty)}` : Number(qty) === 1 ? unit : `${fmt(qty)} × ${unit}`);
@@ -41,10 +46,7 @@ const state = {
 };
 
 /* ---------- Goals ---------- */
-// Fixed for now; will come from the user's profile once login is added.
-const goals = { kcal: 2500, protein: 150 };
-$('kcalGoal').textContent = goals.kcal;
-$('proteinGoal').textContent = goals.protein;
+const goals = { kcal: 0, protein: 0 };
 
 let errorTimer;
 function showError(err) {
@@ -68,11 +70,14 @@ function countTo(el, target) {
 }
 
 const CIRC = 2 * Math.PI * 52;
-function setRing(el, value, goal) {
+function setRing(el, numEl, value, goal, good) {
   const p = goal > 0 ? Math.min(1, value / goal) : 0;
   el.style.strokeDasharray = CIRC;
   el.style.strokeDashoffset = CIRC * (1 - p);
   el.style.opacity = p > 0 ? 1 : 0;
+  el.setAttribute('stroke', `url(#${good ? 'gradGood' : 'gradBad'})`);
+  numEl.classList.toggle('good', value > 0 && good);
+  numEl.classList.toggle('bad', value > 0 && !good);
 }
 
 const kcalOf = (e) => e.calories * e.qty;
@@ -84,8 +89,8 @@ function renderRings() {
   const protein = state.entries.reduce((s, e) => s + proteinOf(e), 0);
   countTo($('kcal'), Math.round(kcal));
   countTo($('protein'), Math.round(protein));
-  setRing($('kcalRing'), kcal, goals.kcal);
-  setRing($('proteinRing'), protein, goals.protein);
+  setRing($('kcalRing'), $('kcal'), kcal, goals.kcal, kcal <= goals.kcal);
+  setRing($('proteinRing'), $('proteinBig'), protein, goals.protein, protein >= goals.protein);
 }
 
 /* ---------- Meals ---------- */
@@ -127,7 +132,10 @@ function renderMeals() {
 
 $('meals').addEventListener('click', (ev) => {
   const del = ev.target.closest('[data-del]');
-  if (del) return removeEntry(Number(del.dataset.del));
+  if (del) {
+    const id = Number(del.dataset.del);
+    return id > 0 && removeEntry(id); // negative ids are still saving
+  }
 
   const toggle = ev.target.closest('[data-toggle]');
   if (toggle) {
@@ -142,6 +150,7 @@ $('meals').addEventListener('click', (ev) => {
 });
 
 function render() {
+  renderPastbar();
   renderRings();
   renderMeals();
 }
@@ -178,8 +187,50 @@ function openSheet(mealId) {
 }
 
 function closeSheet() {
+  state.foods = state.foods.filter((f) => !f.custom);
   $('overlay').hidden = true;
   document.body.classList.remove('locked');
+  const sheet = document.querySelector('.sheet');
+  sheet.style.transform = sheet.style.transition = '';
+  $('overlay').style.background = '';
+}
+
+/* Pull the sheet down by its header to close it */
+{
+  const sheet = document.querySelector('.sheet');
+  const head = document.querySelector('.sheet-head');
+  let startY = null, startT = 0, dy = 0;
+
+  head.addEventListener('touchstart', (ev) => {
+    if (ev.target.closest('button')) return;
+    startY = ev.touches[0].clientY;
+    startT = Date.now();
+    dy = 0;
+    sheet.style.transition = 'none';
+  }, { passive: true });
+
+  head.addEventListener('touchmove', (ev) => {
+    if (startY === null) return;
+    dy = Math.max(0, ev.touches[0].clientY - startY);
+    sheet.style.transform = `translateY(${dy}px)`;
+    $('overlay').style.background = `rgba(20, 21, 26, ${0.32 * (1 - Math.min(1, dy / sheet.offsetHeight))})`;
+  }, { passive: true });
+
+  const end = () => {
+    if (startY === null) return;
+    startY = null;
+    const flick = dy > 40 && dy / (Date.now() - startT) > 0.6;
+    sheet.style.transition = 'transform .25s cubic-bezier(.2, .8, .2, 1)';
+    if (dy > 120 || flick) {
+      sheet.style.transform = 'translateY(100%)';
+      setTimeout(closeSheet, 230);
+    } else {
+      sheet.style.transform = '';
+      $('overlay').style.background = '';
+    }
+  };
+  head.addEventListener('touchend', end);
+  head.addEventListener('touchcancel', end);
 }
 
 const numsHTML = (kcal, protein) => `${Math.round(kcal)} kcal · ${fmt(protein)}g`;
@@ -235,11 +286,12 @@ function renderList() {
     $('foodList').innerHTML = list.items.map(rowHTML).join('');
     return;
   }
-  const combos = `<li class="sec sec-stack" data-sec="c"><ul id="comboRows"></ul></li>`;
+  const label = (icon, name) => `<div class="sec-label"><span class="sec-icon">${ICONS[icon]}</span>${esc(name)}</div>`;
+  const combos = `<li class="sec sec-stack" data-sec="c">${label('stack', 'Combos')}<ul id="comboRows"></ul></li>`;
   $('foodList').innerHTML = combos + state.sections.map((sec, si) => {
     const rows = list.items.map((f, i) => (f.section === si ? rowHTML(f, i) : '')).join('');
     const form = si === customSec() ? CUSTOM_FORM : '';
-    return `<li class="sec sec-${sec.icon}" data-sec="${si}"><ul>${rows}${form}</ul></li>`;
+    return `<li class="sec sec-${sec.icon}" data-sec="${si}">${label(sec.icon, form ? 'Custom food' : sec.name)}<ul>${rows}${form}</ul></li>`;
   }).join('');
   renderCombos();
   spySections();
@@ -403,11 +455,13 @@ function addCustom() {
   if (state.foods.some((f) => f.name.toLowerCase() === name.toLowerCase())) return fail(`“${name}” is already in the list`, 'cName');
   if (!(calories > 0)) return fail('Enter calories', 'cKcal');
 
-  const food = { name, unit: '1', calories, protein, section: customSec() };
+  const food = { name, unit: '1', calories, protein, section: customSec(), custom: true };
   state.foods.push(food);
   picked.set(food, qty);
   renderList();
   updateFooter();
+  setActiveSec(String(customSec()));
+  spyPausedUntil = Date.now() + 700;
   rowFor(food)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -499,40 +553,57 @@ function burst(btn) {
 }
 
 /* ---------- Data ---------- */
-// Falls back to localStorage until real Supabase keys are put in config.js.
-const store = db ? {
-  async list() {
-    const { data, error } = await db.from('entries').select('*').eq('eaten_on', today).order('created_at');
-    if (error) throw error;
-    return data;
-  },
-  async add(rows) {
-    const { data, error } = await db.from('entries').insert(rows).select();
-    if (error) throw error;
-    return data;
-  },
-  async remove(id) {
-    const { error } = await db.from('entries').delete().eq('id', id);
-    if (error) throw error;
-  },
-} : {
-  // Older rows stored totals as kcal/protein; convert them to per-qty values.
-  all: () => JSON.parse(localStorage.getItem('entries') || '[]')
-    .map((e) => ('calories' in e ? e : { ...e, calories: e.kcal / e.qty, protein: e.protein / e.qty })),
-  save: (rows) => localStorage.setItem('entries', JSON.stringify(rows)),
-  async list() { return this.all().filter((e) => e.eaten_on === today); },
-  async add(rows) {
-    const now = Date.now();
-    const added = rows.map((r, i) => ({ ...r, id: now + i, created_at: new Date().toISOString() }));
-    this.save([...this.all(), ...added]);
-    return added;
-  },
-  async remove(id) { this.save(this.all().filter((e) => e.id !== id)); },
+let token = localStorage.getItem('token');
+const store = {
+  list: () => rpc('get_entries', { p_token: token, p_day: day }),
+  add: (rows) => rpc('add_entries', { p_token: token, p_rows: rows }),
+  remove: (id) => rpc('delete_entry', { p_token: token, p_id: id }),
 };
 
+/* ---------- Day switching ---------- */
+// day = the date on screen (new food goes here); lastToday tracks midnight rollover.
+let day = today();
+let lastToday = day;
+
+const shiftDate = (d, n) => {
+  const x = new Date(`${d}T12:00`);
+  x.setDate(x.getDate() + n);
+  return x.toLocaleDateString('en-CA');
+};
+const prettyDate = (d) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+// Only visible while looking at a past day (opened from Stats).
+function renderPastbar() {
+  const t = today();
+  $('pastbar').hidden = day === t;
+  $('pastLabel').textContent = day === shiftDate(t, -1) ? 'Yesterday' : prettyDate(day);
+}
+
+function goToDay(d) {
+  day = d;
+  state.entries = [];
+  state.open.clear();
+  render();
+  loadEntries();
+}
+
+$('pastbar').addEventListener('click', () => goToDay(today()));
+
+// The app left open past midnight: if it was showing "today", move it to the new today.
+function checkRollover() {
+  const t = today();
+  if (t === lastToday) return false;
+  if (day === lastToday) day = t;
+  lastToday = t;
+  return true;
+}
+
 async function loadEntries() {
+  const asked = day;
   try {
-    state.entries = await store.list();
+    const rows = await store.list();
+    if (asked !== day) return; // user switched day while this was loading
+    state.entries = rows;
     render();
   } catch (err) { showError(err); }
 }
@@ -545,38 +616,44 @@ async function removeEntry(id) {
   } catch (err) { showError(err); }
 }
 
+// Optimistic: celebrate and close right away, save in the background, roll back if the save fails.
 async function addFood() {
   const btn = $('addBtn');
   if (!picked.size || btn.disabled) return;
   btn.disabled = true;
 
+  if (checkRollover()) state.entries = [];
+  const meal = state.meal;
   const rows = [...picked].map(([food, qty]) => ({
-    meal: state.meal,
+    eaten_on: day,
+    meal,
     name: food.name,
+    qty,
     calories: food.calories,
     protein: food.protein,
-    qty,
-    eaten_on: today,
   }));
-
-  let added;
-  try {
-    added = await store.add(rows);
-  } catch (err) {
-    showError(err);
-    return updateFooter();
-  }
+  const temp = rows.map((r, i) => ({ ...r, id: -(Date.now() + i) }));
+  state.entries.push(...temp);
 
   btn.classList.add('done');
   burst(btn);
-  state.entries.push(...added);
   setTimeout(() => {
     closeSheet();
     render();
-    const card = document.querySelector(`[data-meal="${state.meal}"]`);
+    const card = document.querySelector(`[data-meal="${meal}"]`);
     card?.classList.add('flash');
     card?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, 650);
+  }, 380);
+
+  try {
+    const added = await store.add(rows);
+    state.entries = state.entries.filter((e) => !temp.includes(e));
+    if (rows[0].eaten_on === day) state.entries.push(...added);
+  } catch (err) {
+    state.entries = state.entries.filter((e) => !temp.includes(e));
+    showError(new Error('Could not save — check your connection'));
+  }
+  render();
 }
 $('addBtn').addEventListener('click', addFood);
 
@@ -588,8 +665,201 @@ async function init() {
     for (const f of sec.items) state.foods.push({ ...f, unit: f.unit || '1', section: i });
   });
   state.sections.push({ name: 'Custom', icon: 'pencil', count: 0 });
+
+  if (token) startApp();
+  else showLogin();
+}
+
+/* ---------- Login ---------- */
+function showLogin() {
+  $('app').hidden = true;
+  $('login').hidden = false;
+  $('lErr').textContent = '';
+}
+
+async function startApp() {
+  let profile;
+  try {
+    [profile] = await rpc('me', { p_token: token });
+  } catch {
+    // Token no longer valid (e.g. session deleted in the db): ask to log in again.
+    token = null;
+    localStorage.removeItem('token');
+    return showLogin();
+  }
+  goals.kcal = profile.kcal_goal;
+  goals.protein = profile.protein_goal;
+  $('kcalGoal').textContent = goals.kcal;
+  $('proteinGoal').textContent = goals.protein;
+  $('logout').textContent = `Log out ${profile.username}`;
+  $('login').hidden = true;
+  $('app').hidden = false;
+  day = lastToday = today();
+  state.entries = [];
   render();
   loadEntries();
 }
+
+$('loginForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = $('loginBtn');
+  const fail = (msg) => {
+    $('lErr').textContent = msg;
+    $('loginForm').classList.remove('shake');
+    void $('loginForm').offsetWidth; // restart the shake animation
+    $('loginForm').classList.add('shake');
+  };
+  if (!$('lUser').value.trim() || !$('lPass').value) return fail('Enter your username and password');
+  btn.disabled = true;
+  $('loginLabel').textContent = 'Logging in…';
+  $('lErr').textContent = '';
+  const { data, error } = await db.rpc('login', { p_username: $('lUser').value, p_password: $('lPass').value });
+  btn.disabled = false;
+  $('loginLabel').textContent = 'Log in';
+  if (error) return fail(error.message);
+  token = data;
+  localStorage.setItem('token', token);
+  $('lPass').value = '';
+  startApp();
+});
+
+$('lEye').addEventListener('click', () => {
+  const show = $('lPass').type === 'password';
+  $('lPass').type = show ? 'text' : 'password';
+  $('lEye').classList.toggle('on', show);
+});
+
+$('logout').addEventListener('click', async () => {
+  await db.rpc('logout', { p_token: token });
+  token = null;
+  localStorage.removeItem('token');
+  state.entries = [];
+  state.open.clear();
+  showLogin();
+});
+
+// A tab left open overnight (common on phones) must switch to the new day's log.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && checkRollover()) goToDay(day);
+});
+
+/* ---------- Stats ---------- */
+let statsDays = 7;
+
+function openStats() {
+  $('app').hidden = true;
+  $('stats').hidden = false;
+  window.scrollTo(0, 0);
+  history.pushState({ stats: true }, '');
+  loadStats();
+}
+
+function closeStats() {
+  $('stats').hidden = true;
+  $('app').hidden = false;
+}
+
+$('rings').addEventListener('click', openStats);
+$('statsBack').addEventListener('click', () => history.back());
+window.addEventListener('popstate', () => { if (!$('stats').hidden) closeStats(); });
+
+$('range').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-n]');
+  if (!b) return;
+  statsDays = Number(b.dataset.n);
+  $('range').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  loadStats();
+});
+
+async function loadStats() {
+  const to = today();
+  const from = shiftDate(to, -(statsDays - 1));
+  const asked = statsDays;
+  let rows;
+  try {
+    rows = await rpc('get_history', { p_token: token, p_from: from, p_to: to });
+  } catch (err) { return showError(err); }
+  if (asked !== statsDays) return;
+  const byDate = Object.fromEntries(rows.map((r) => [r.eaten_on, r]));
+  const days = Array.from({ length: statsDays }, (_, i) => shiftDate(from, i));
+  const W = $('kcalChart').clientWidth - 36; // card padding; drawn 1:1 so text and corners don't stretch
+  $('kcalChart').innerHTML = chartHTML({
+    title: 'Calories', unit: 'kcal', goal: goals.kcal, days, W,
+    value: (d) => Number(byDate[d]?.kcal ?? 0), good: (v) => v <= goals.kcal,
+  });
+  $('proteinChart').innerHTML = chartHTML({
+    title: 'Protein', unit: 'g', goal: goals.protein, days, W,
+    value: (d) => Number(byDate[d]?.protein ?? 0), good: (v) => v >= goals.protein,
+  });
+  selectDay(rows.length ? rows[rows.length - 1].eaten_on : to);
+}
+
+function chartHTML({ title, unit, goal, days, W, value, good }) {
+  const vals = days.map(value);
+  const logged = vals.filter((v) => v > 0);
+  const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : 0;
+  const hits = logged.filter(good).length;
+  const n = days.length;
+
+  const H = 210, top = 24, bottom = n <= 10 ? 40 : 24;
+  const max = Math.max(goal * 1.2, ...vals) || 1;
+  const y = (v) => top + (H - top - bottom) * (1 - v / max);
+  const slot = W / n;
+  const bw = Math.max(4, Math.min(44, slot * (n > 10 ? 0.7 : 0.56)));
+  const r = Math.min(4, bw / 2);
+  const base = H - bottom;
+  const dayNum = (d) => Number(d.slice(8));
+
+  const bars = days.map((d, i) => {
+    const v = vals[i];
+    const cx = slot * i + slot / 2;
+    const bar = v > 0
+      ? `<path class="${good(v) ? 'bar-good' : 'bar-bad'}" d="M${cx - bw / 2},${base} V${y(v) + r} q0,-${r} ${r},-${r} h${bw - 2 * r} q${r},0 ${r},${r} V${base} Z"/>`
+      : '';
+    const labelX = Math.min(W - 18, Math.max(18, cx));
+    const amount = `<text class="v-label" x="${labelX}" y="${Math.max(14, (v > 0 ? y(v) : base) - 8)}">${Math.round(v)}</text>`;
+    const label = n <= 10
+      ? `<text x="${cx}" y="${base + 17}" class="x-label">${new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'short' })}</text>
+         <text x="${cx}" y="${base + 33}" class="x-label x-date">${dayNum(d)}</text>`
+      : (i % 5 === (n - 1) % 5 ? `<text x="${cx}" y="${base + 17}" class="x-label">${dayNum(d)}</text>` : '');
+    return `<g class="bar" data-day="${d}">${bar}${amount}<rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"/>${label}</g>`;
+  }).join('');
+
+  const gy = y(goal);
+  return `
+    <div class="chart-top">
+      <div>
+        <h2>${title}</h2>
+        <p class="chart-avg"><b>${Math.round(avg)}</b> ${unit} <span>avg / day</span></p>
+      </div>
+      <div class="chart-right">
+        <p class="chart-goal">Goal <b>${goal}</b> ${unit}</p>
+        <p class="chart-hit"><b>${hits}</b>/${logged.length} days on goal</p>
+      </div>
+    </div>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title} per day, last ${n} days, goal ${goal} ${unit}">
+      <line x1="0" x2="${W}" y1="${base}" y2="${base}" class="axis"/>
+      <line x1="0" x2="${W}" y1="${gy}" y2="${gy}" class="goal-line"/>
+      ${bars}
+    </svg>`;
+}
+
+// Selecting a day shows its amounts on both charts; the Open button takes you there to add or fix food.
+function selectDay(d) {
+  document.querySelectorAll('.chart .bar').forEach((b) => b.classList.toggle('active', b.dataset.day === d));
+  $('openDay').dataset.day = d;
+  $('openDay').textContent = `Open ${d === today() ? 'today' : prettyDate(d)} →`;
+}
+
+$('stats').addEventListener('click', (ev) => {
+  const g = ev.target.closest('.bar');
+  if (g) selectDay(g.dataset.day);
+});
+
+$('openDay').addEventListener('click', () => {
+  const d = $('openDay').dataset.day;
+  history.back();
+  if (d !== day) goToDay(d);
+});
 
 init();

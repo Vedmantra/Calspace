@@ -12,23 +12,58 @@
 <body>
   <svg width="0" height="0" style="position:absolute">
     <defs>
-      <linearGradient id="gradKcal" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#ff5f1f"/>
-        <stop offset="100%" stop-color="#ffb02e"/>
+      <linearGradient id="gradBad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ef4444"/>
+        <stop offset="100%" stop-color="#fb7185"/>
       </linearGradient>
-      <linearGradient id="gradProtein" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id="gradGood" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#12b76a"/>
         <stop offset="100%" stop-color="#4ade80"/>
       </linearGradient>
     </defs>
   </svg>
 
-  <main class="app">
-    <section class="rings">
+  <main class="login" id="login" hidden>
+    <div class="login-wrap">
+      <div class="login-brand">
+        <div class="login-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2c.5 3.5-1.6 5.2-3.3 7.1C7 11 6 12.7 6 15a6 6 0 0 0 12 0c0-2.4-1-4.4-2.3-6 .1 1.6-.5 2.8-1.7 3.4.4-3.8-.6-7.6-2-10.4Z"/></svg>
+        </div>
+        <h1>Calspace</h1>
+        <p>Calories &amp; protein, one tap at a time.</p>
+      </div>
+
+      <form class="login-card" id="loginForm" autocomplete="off" novalidate>
+        <label class="l-field">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          <input id="lUser" placeholder="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="l-field">
+          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="lPass" type="password" placeholder="Password" autocomplete="off" required>
+          <button type="button" class="l-eye" id="lEye" aria-label="Show password">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </label>
+        <p class="login-err" id="lErr"></p>
+        <button type="submit" class="add-btn login-btn" id="loginBtn">
+          <span id="loginLabel">Log in</span>
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <main class="app" id="app" hidden>
+    <button type="button" class="pastbar" id="pastbar" hidden>
+      <span id="pastLabel"></span><b>Back to today</b>
+    </button>
+
+    <section class="rings" id="rings" title="Open stats">
       <div class="card ring-card">
         <svg class="ring" viewBox="0 0 120 120">
           <circle class="track" cx="60" cy="60" r="52"/>
-          <circle class="progress" id="kcalRing" cx="60" cy="60" r="52" stroke="url(#gradKcal)"/>
+          <circle class="progress" id="kcalRing" cx="60" cy="60" r="52"/>
         </svg>
         <div class="ring-center">
           <svg class="ring-icon kcal" viewBox="0 0 24 24"><path d="M12 2c.5 3.5-1.6 5.2-3.3 7.1C7 11 6 12.7 6 15a6 6 0 0 0 12 0c0-2.4-1-4.4-2.3-6 .1 1.6-.5 2.8-1.7 3.4.4-3.8-.6-7.6-2-10.4Z" fill="currentColor"/></svg>
@@ -40,17 +75,32 @@
       <div class="card ring-card">
         <svg class="ring" viewBox="0 0 120 120">
           <circle class="track" cx="60" cy="60" r="52"/>
-          <circle class="progress" id="proteinRing" cx="60" cy="60" r="52" stroke="url(#gradProtein)"/>
+          <circle class="progress" id="proteinRing" cx="60" cy="60" r="52"/>
         </svg>
         <div class="ring-center">
           <svg class="ring-icon protein" viewBox="0 0 24 24"><path d="M20 4C11 4 5 8 5 14c0 3 2 6 6 6 6 0 9-6 9-16Z" fill="currentColor"/><path d="M4 21c3-5 6-8 10-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <div class="big"><span id="protein">0</span><small>g</small></div>
+          <div class="big" id="proteinBig"><span id="protein">0</span><small>g</small></div>
           <div class="sub">/ <span id="proteinGoal"></span>g</div>
         </div>
       </div>
     </section>
 
     <section id="meals" class="meals"></section>
+  </main>
+
+  <main class="stats" id="stats" hidden>
+    <header class="stats-head">
+      <button type="button" class="icon-btn" id="statsBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h1>Stats</h1>
+      <div class="range" id="range">
+        <button type="button" data-n="7" class="on">7 days</button>
+        <button type="button" data-n="30">30 days</button>
+      </div>
+    </header>
+    <section class="card chart-card" id="kcalChart"></section>
+    <section class="card chart-card" id="proteinChart"></section>
+    <button type="button" class="open-day" id="openDay"></button>
+    <button type="button" class="logout" id="logout">Log out</button>
   </main>
 
   <div class="overlay" id="overlay" hidden>

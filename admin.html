@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calspace · Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="login" id="gate">
+    <div class="login-wrap">
+      <div class="login-brand">
+        <div class="login-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" style="fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        </div>
+        <h1>Admin</h1>
+        <p>Enter the admin password</p>
+      </div>
+      <form class="login-card" id="gateForm" autocomplete="off" novalidate>
+        <label class="l-field">
+          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <input id="gatePass" type="password" placeholder="Admin password" autocomplete="off">
+        </label>
+        <p class="login-err" id="gateErr"></p>
+        <button type="submit" class="add-btn login-btn" id="gateBtn"><span>Unlock</span></button>
+      </form>
+    </div>
+  </main>
+
+  <main class="admin" id="panel" hidden>
+    <header class="admin-head">
+      <h1>Admin</h1>
+    </header>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <h2>Users <span id="count"></span></h2>
+        <button type="button" class="btn small" id="openAdd">+ Add user</button>
+      </div>
+
+      <form class="add-form" id="form" hidden>
+        <label class="field"><span>Username</span><input id="username" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+        <label class="field"><span>Password</span><input id="password" type="text" autocomplete="off" minlength="6" required></label>
+        <label class="field"><span>Calorie goal</span><input id="kcal" type="number" inputmode="numeric" min="1" required></label>
+        <label class="field"><span>Protein goal (g)</span><input id="protein" type="number" inputmode="numeric" min="1" required></label>
+        <p class="msg" id="msg"></p>
+        <div class="form-actions">
+          <button type="button" class="btn ghost" id="closeAdd">Cancel</button>
+          <button type="submit" class="btn" id="btn">Add user</button>
+        </div>
+      </form>
+
+      <ul class="u-list" id="users"><li class="u-empty">Loading…</li></ul>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const $ = (id) => document.getElementById(id);
+    // Kept for this tab only; closing the tab locks admin again.
+    let adminPass = sessionStorage.getItem('adminPass');
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    async function loadUsers() {
+      const { data, error } = await db.rpc('list_users', { p_admin: adminPass });
+      if (error) { $('users').innerHTML = `<li class="u-empty">${esc(error.message)}</li>`; return; }
+      $('count').textContent = data.length || '';
+      $('users').innerHTML = data.length ? data.map((u) => `
+        <li data-user="${esc(u.username)}">
+          <div class="u-row">
+            <span class="u-avatar">${esc(u.username[0])}</span>
+            <span class="u-name">${esc(u.username)}</span>
+            <label class="goal"><input type="number" inputmode="numeric" min="1" data-f="kcal" value="${u.kcal_goal}" data-orig="${u.kcal_goal}" aria-label="Calorie goal"><em>kcal</em></label>
+            <label class="goal p"><input type="number" inputmode="numeric" min="1" data-f="protein" value="${u.protein_goal}" data-orig="${u.protein_goal}" aria-label="Protein goal"><em>g</em></label>
+            <button type="button" class="u-del" data-act="ask" aria-label="Delete ${esc(u.username)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+          </div>
+          <div class="u-confirm" hidden>
+            <p>Delete <b>${esc(u.username)}</b> and all their food entries?</p>
+            <button type="button" class="btn ghost" data-act="keep">Cancel</button>
+            <button type="button" class="btn danger" data-act="delete">Delete</button>
+          </div>
+          <div class="u-actions" hidden>
+            <button type="button" class="btn ghost" data-act="cancel">Cancel</button>
+            <button type="button" class="btn" data-act="save">Save</button>
+          </div>
+        </li>`).join('') : '<li class="u-empty">No users yet</li>';
+    }
+
+    $('users').addEventListener('input', (ev) => {
+      const li = ev.target.closest('li');
+      const changed = [...li.querySelectorAll('input')].some((i) => i.value !== i.dataset.orig);
+      li.querySelector('.u-actions').hidden = !changed;
+    });
+
+    $('users').addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('[data-act]');
+      if (!btn) return;
+      const li = btn.closest('li');
+      const act = btn.dataset.act;
+      if (act === 'ask' || act === 'keep') {
+        li.querySelector('.u-confirm').hidden = act === 'keep';
+        return;
+      }
+      if (act === 'delete') {
+        btn.disabled = true;
+        const { error } = await db.rpc('delete_user', { p_admin: adminPass, p_username: li.dataset.user });
+        if (error) { btn.disabled = false; btn.textContent = 'Retry'; return; }
+        return loadUsers();
+      }
+      if (act === 'cancel') {
+        li.querySelectorAll('input').forEach((i) => { i.value = i.dataset.orig; });
+        li.querySelector('.u-actions').hidden = true;
+        return;
+      }
+      const kcal = Number(li.querySelector('[data-f="kcal"]').value);
+      const protein = Number(li.querySelector('[data-f="protein"]').value);
+      if (!(kcal > 0 && protein > 0)) return;
+      btn.disabled = true;
+      const { error } = await db.rpc('update_goals', { p_admin: adminPass, p_username: li.dataset.user, p_kcal_goal: kcal, p_protein_goal: protein });
+      btn.disabled = false;
+      if (error) { btn.textContent = 'Retry'; return; }
+      btn.textContent = 'Save';
+      li.querySelectorAll('input').forEach((i) => { i.dataset.orig = i.value; });
+      li.querySelector('.u-actions').hidden = true;
+      li.classList.add('u-saved');
+      setTimeout(() => li.classList.remove('u-saved'), 1200);
+    });
+
+    $('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const username = $('username').value.trim().toLowerCase();
+      const msg = $('msg');
+      msg.className = 'msg';
+      if (!/^[a-z0-9_.]{3,20}$/.test(username)) {
+        msg.textContent = 'Username: 3–20 letters, numbers, _ or .';
+        return;
+      }
+      $('btn').disabled = true;
+      const { error } = await db.rpc('add_user', {
+        p_admin: adminPass,
+        p_username: username,
+        p_password: $('password').value,
+        p_kcal_goal: Number($('kcal').value),
+        p_protein_goal: Number($('protein').value),
+      });
+      $('btn').disabled = false;
+      if (error) {
+        msg.textContent = error.code === '23505' ? `“${username}” is already taken` : error.message;
+        return;
+      }
+      $('form').reset();
+      $('form').hidden = true;
+      $('openAdd').hidden = false;
+      await loadUsers();
+      const li = document.querySelector(`[data-user="${CSS.escape(username)}"]`);
+      li?.classList.add('u-saved');
+      setTimeout(() => li?.classList.remove('u-saved'), 1500);
+    });
+
+    $('openAdd').addEventListener('click', () => {
+      $('form').hidden = false;
+      $('openAdd').hidden = true;
+      $('msg').textContent = '';
+      $('username').focus();
+    });
+    $('closeAdd').addEventListener('click', () => {
+      $('form').reset();
+      $('form').hidden = true;
+      $('openAdd').hidden = false;
+    });
+
+    function unlock() {
+      $('gate').hidden = true;
+      $('panel').hidden = false;
+      loadUsers();
+    }
+
+    $('gateForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const pass = $('gatePass').value;
+      if (!pass) return;
+      $('gateBtn').disabled = true;
+      const { error } = await db.rpc('check_admin', { p_admin: pass });
+      $('gateBtn').disabled = false;
+      if (error) {
+        $('gateErr').textContent = error.message;
+        $('gateForm').classList.remove('shake');
+        void $('gateForm').offsetWidth;
+        $('gateForm').classList.add('shake');
+        return;
+      }
+      adminPass = pass;
+      sessionStorage.setItem('adminPass', pass);
+      unlock();
+    });
+
+    if (adminPass) unlock();
+  </script>
+</body>
+</html>
