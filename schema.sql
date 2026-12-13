@@ -3,10 +3,9 @@ create table entries (
   id bigint generated always as identity primary key,
   meal text not null check (meal in ('breakfast', 'lunch', 'dinner', 'snacks')),
   name text not null,
-  unit text,
+  calories numeric not null, -- per 1 qty
+  protein numeric not null,  -- per 1 qty
   qty numeric not null default 1,
-  kcal numeric not null,
-  protein numeric not null,
   eaten_on date not null default current_date,
   created_at timestamptz not null default now()
 );

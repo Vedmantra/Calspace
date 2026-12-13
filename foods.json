@@ -88,28 +88,16 @@
                 "protein": 4.5
             },
             {
-                "name": "Leafy Vegetable",
+                "name": "Pale Bhaji",
                 "unit": "1 bowl",
                 "calories": 70,
                 "protein": 3
             },
             {
-                "name": "Beans Vegetable",
+                "name": "Bhaji",
                 "unit": "1 bowl",
-                "calories": 150,
-                "protein": 5
-            },
-            {
-                "name": "Normal Vegetable",
-                "unit": "1 bowl",
-                "calories": 140,
-                "protein": 3
-            },
-            {
-                "name": "Potato Vegetable",
-                "unit": "1 bowl",
-                "calories": 180,
-                "protein": 3
+                "calories": 160,
+                "protein": 4
             },
             {
                 "name": "Rice",

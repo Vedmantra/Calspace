@@ -20,6 +20,7 @@ const ICONS = {
   bowl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M7 7c1-1.5 3-1.5 4 0s3 1.5 4 0"/></svg>',
   stack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
   cookie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3.5-3A3 3 0 0 1 14 5.5 3 3 0 0 1 12 3Z"/><circle cx="8.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="10" cy="15.5" r=".8" fill="currentColor"/><circle cx="15" cy="14.5" r=".8" fill="currentColor"/></svg>',
 };
 
@@ -40,16 +41,10 @@ const state = {
 };
 
 /* ---------- Goals ---------- */
-const goals = JSON.parse(localStorage.getItem('goals')) || { kcal: 2500, protein: 150 };
-for (const key of ['kcal', 'protein']) {
-  const input = $(key + 'Goal');
-  input.value = goals[key];
-  input.addEventListener('input', () => {
-    goals[key] = Number(input.value) || 0;
-    localStorage.setItem('goals', JSON.stringify(goals));
-    renderRings();
-  });
-}
+// Fixed for now; will come from the user's profile once login is added.
+const goals = { kcal: 2500, protein: 150 };
+$('kcalGoal').textContent = goals.kcal;
+$('proteinGoal').textContent = goals.protein;
 
 let errorTimer;
 function showError(err) {
@@ -80,9 +75,13 @@ function setRing(el, value, goal) {
   el.style.opacity = p > 0 ? 1 : 0;
 }
 
+const kcalOf = (e) => e.calories * e.qty;
+const proteinOf = (e) => e.protein * e.qty;
+const unitOf = (name) => state.foods.find((f) => f.name === name)?.unit;
+
 function renderRings() {
-  const kcal = state.entries.reduce((s, e) => s + Number(e.kcal), 0);
-  const protein = state.entries.reduce((s, e) => s + Number(e.protein), 0);
+  const kcal = state.entries.reduce((s, e) => s + kcalOf(e), 0);
+  const protein = state.entries.reduce((s, e) => s + proteinOf(e), 0);
   countTo($('kcal'), Math.round(kcal));
   countTo($('protein'), Math.round(protein));
   setRing($('kcalRing'), kcal, goals.kcal);
@@ -97,15 +96,15 @@ function entryLabel(e) {
 function renderMeals() {
   $('meals').innerHTML = MEALS.map((m) => {
     const items = state.entries.filter((e) => e.meal === m.id);
-    const kcal = items.reduce((s, e) => s + Number(e.kcal), 0);
-    const protein = items.reduce((s, e) => s + Number(e.protein), 0);
+    const kcal = items.reduce((s, e) => s + kcalOf(e), 0);
+    const protein = items.reduce((s, e) => s + proteinOf(e), 0);
     const preview = items.length
       ? esc(items.map(entryLabel).join(' · '))
       : '<span class="empty">Tap to add food</span>';
     const detail = items.map((e) => `
           <div class="detail-row">
-            <span class="n">${esc(e.name)}<em>${esc(amount(e.qty, e.unit))}</em></span>
-            <span class="v">${Math.round(e.kcal)} kcal · ${fmt(e.protein)}g</span>
+            <span class="n">${esc(e.name)}<em>${esc(amount(e.qty, unitOf(e.name)))}</em></span>
+            <span class="v">${Math.round(kcalOf(e))} kcal · ${fmt(proteinOf(e))}g</span>
             <button data-del="${e.id}" title="Remove">${ICONS.x}</button>
           </div>`).join('');
 
@@ -228,7 +227,8 @@ function renderList() {
   $('secTabs').hidden = !!q;
 
   if (!list.items.length) {
-    $('foodList').innerHTML = '<li class="none">No food matches</li>';
+    $('foodList').innerHTML = `<li class="none">No food matches
+      <button type="button" class="to-custom" data-to-custom>${PLUS} Add “${esc($('search').value.trim())}” as custom food</button></li>`;
     return;
   }
   if (q) {
@@ -238,7 +238,8 @@ function renderList() {
   const combos = `<li class="sec sec-stack" data-sec="c"><ul id="comboRows"></ul></li>`;
   $('foodList').innerHTML = combos + state.sections.map((sec, si) => {
     const rows = list.items.map((f, i) => (f.section === si ? rowHTML(f, i) : '')).join('');
-    return `<li class="sec sec-${sec.icon}" data-sec="${si}"><ul>${rows}</ul></li>`;
+    const form = si === customSec() ? CUSTOM_FORM : '';
+    return `<li class="sec sec-${sec.icon}" data-sec="${si}"><ul>${rows}${form}</ul></li>`;
   }).join('');
   renderCombos();
   spySections();
@@ -329,6 +330,8 @@ function highlight(i) {
 }
 
 $('foodList').addEventListener('click', (ev) => {
+  if (ev.target.closest('#cAdd')) return addCustom();
+  if (ev.target.closest('[data-to-custom]')) return goToCustom($('search').value.trim());
   const comboEl = ev.target.closest('[data-combo]');
   if (comboEl) return toggleCombo(state.combos[Number(comboEl.dataset.combo)]);
 
@@ -351,7 +354,7 @@ $('search').addEventListener('keydown', (ev) => {
     ev.preventDefault();
     if ($('search').value.trim()) {
       const food = list.items[list.hi];
-      if (!food) return;
+      if (!food) return goToCustom($('search').value.trim());
       if (!picked.has(food)) picked.set(food, 1);
       $('search').value = '';
       list.hi = 0;
@@ -362,6 +365,54 @@ $('search').addEventListener('keydown', (ev) => {
       addFood();
     }
   }
+});
+
+/* ---------- Custom food ---------- */
+const customSec = () => state.sections.length - 1;
+const CUSTOM_FORM = `<li class="custom-form">
+  <input id="cName" placeholder="Food name" autocomplete="off" maxlength="40">
+  <div class="cf-row">
+    <label><input id="cKcal" type="number" inputmode="decimal" min="0" placeholder="0"><span>kcal</span></label>
+    <label><input id="cProtein" type="number" inputmode="decimal" min="0" placeholder="0"><span>g protein</span></label>
+    <label><input id="cQty" type="number" inputmode="decimal" min="0.5" step="0.5" value="1"><span>qty</span></label>
+  </div>
+  <p class="cf-msg" id="cMsg">Calories and protein for 1 qty</p>
+  <button type="button" class="cf-add" id="cAdd">${PLUS} Select</button>
+</li>`;
+
+function goToCustom(name) {
+  $('search').value = '';
+  renderList();
+  $('cName').value = name;
+  const sec = $('foodList').querySelector(`.sec[data-sec="${customSec()}"]`);
+  setActiveSec(String(customSec()));
+  spyPausedUntil = Date.now() + 700;
+  $('foodList').scrollTo({ top: sec.offsetTop, behavior: 'smooth' });
+  $(name ? 'cKcal' : 'cName').focus({ preventScroll: true });
+}
+
+function addCustom() {
+  const raw = $('cName').value.trim().replace(/\s+/g, ' ');
+  const name = raw.charAt(0).toUpperCase() + raw.slice(1);
+  const calories = Number($('cKcal').value);
+  const protein = Number($('cProtein').value) || 0;
+  const qty = Number($('cQty').value) || 1;
+  const fail = (msg, id) => { $('cMsg').textContent = msg; $('cMsg').classList.add('bad'); $(id).focus(); };
+
+  if (!name) return fail('Give it a name', 'cName');
+  if (state.foods.some((f) => f.name.toLowerCase() === name.toLowerCase())) return fail(`“${name}” is already in the list`, 'cName');
+  if (!(calories > 0)) return fail('Enter calories', 'cKcal');
+
+  const food = { name, unit: '1', calories, protein, section: customSec() };
+  state.foods.push(food);
+  picked.set(food, qty);
+  renderList();
+  updateFooter();
+  rowFor(food)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+$('foodList').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter' && ev.target.closest('.custom-form')) { ev.preventDefault(); addCustom(); }
 });
 
 /* ---------- Combos ---------- */
@@ -465,7 +516,9 @@ const store = db ? {
     if (error) throw error;
   },
 } : {
-  all: () => JSON.parse(localStorage.getItem('entries') || '[]'),
+  // Older rows stored totals as kcal/protein; convert them to per-qty values.
+  all: () => JSON.parse(localStorage.getItem('entries') || '[]')
+    .map((e) => ('calories' in e ? e : { ...e, calories: e.kcal / e.qty, protein: e.protein / e.qty })),
   save: (rows) => localStorage.setItem('entries', JSON.stringify(rows)),
   async list() { return this.all().filter((e) => e.eaten_on === today); },
   async add(rows) {
@@ -500,10 +553,9 @@ async function addFood() {
   const rows = [...picked].map(([food, qty]) => ({
     meal: state.meal,
     name: food.name,
-    unit: food.unit,
+    calories: food.calories,
+    protein: food.protein,
     qty,
-    kcal: food.calories * qty,
-    protein: food.protein * qty,
     eaten_on: today,
   }));
 
@@ -535,6 +587,7 @@ async function init() {
     state.sections.push({ name: sec.section, icon: sec.icon, count: sec.items.length });
     for (const f of sec.items) state.foods.push({ ...f, unit: f.unit || '1', section: i });
   });
+  state.sections.push({ name: 'Custom', icon: 'pencil', count: 0 });
   render();
   loadEntries();
 }
